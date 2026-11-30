@@ -1,0 +1,2183 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#0b0f17">
+  <title>Finanzplaner</title>
+  <style>
+    :root {
+      --bg-main: #0b0f17;
+      --bg-card: #151c28;
+      --bg-card-hover: #1c2536;
+      --bg-elevated: #232e42;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #6366f1;
+      --accent-soft: rgba(99, 102, 241, 0.16);
+      --green: #34d399;
+      --green-soft: rgba(52, 211, 153, 0.14);
+      --red: #fb7185;
+      --red-soft: rgba(251, 113, 133, 0.14);
+      --yellow: #fde047;
+      --yellow-soft: rgba(253, 224, 71, 0.15);
+      /* Farbe der Sonderposten */
+      --special: #60a5fa;
+      --special-soft: rgba(96, 165, 250, 0.15);
+      --border: rgba(255, 255, 255, 0.08);
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      min-height: 100vh;
+      padding-bottom: 110px;
+      max-width: 500px;
+      margin: 0 auto;
+    }
+
+    /* Header & Untermenü-Tabs */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(11, 15, 23, 0.88);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 16px 12px;
+    }
+
+    .app-title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .app-title {
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      background: linear-gradient(90deg, #fff, #a5b4fc);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .btn-finish-month {
+      background: var(--accent-soft);
+      color: #a5b4fc;
+      border: 1px solid rgba(99, 102, 241, 0.35);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: 0.2s;
+    }
+
+    .btn-finish-month:active {
+      transform: scale(0.96);
+    }
+
+    .tab-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+    }
+
+    .tab-months {
+      display: flex;
+      flex: 1;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .tab-btn {
+      flex: 1;
+      min-width: 0;
+      height: 42px;
+      padding: 0 6px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+      box-shadow: 0 4px 14px rgba(99, 102, 241, 0.4);
+    }
+
+    .tab-btn-settings {
+      flex: 0 0 44px;
+      width: 44px;
+      height: 42px;
+      margin-left: auto;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-muted);
+      font-size: 1.2rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .tab-btn-settings.active {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+      box-shadow: 0 4px 14px rgba(99, 102, 241, 0.4);
+    }
+
+    .tab-btn-settings:active,
+    .tab-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* Container */
+    main {
+      padding: 16px;
+    }
+
+    /* Übersichtskarte oben */
+    .summary-card {
+      background: linear-gradient(145deg, #192233, #121824);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px 15px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .summary-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .month-heading {
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: #cbd5e1;
+      line-height: 1.2;
+    }
+
+    .rest-box {
+      text-align: right;
+    }
+
+    .rest-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      line-height: 1.2;
+    }
+
+    .rest-amount {
+      font-size: 1.65rem;
+      font-weight: 800;
+      margin-top: 2px;
+      line-height: 1.2;
+    }
+
+    .rest-positive {
+      color: var(--green);
+    }
+
+    .rest-negative {
+      color: var(--red);
+    }
+
+    .start-balance-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 11px 12px;
+      min-height: 44px;
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+      gap: 8px;
+    }
+
+    .start-balance-row.editable {
+      cursor: pointer;
+      border-color: rgba(99, 102, 241, 0.4);
+      background: rgba(99, 102, 241, 0.08);
+    }
+
+    .start-balance-row.editable:active {
+      transform: scale(0.99);
+    }
+
+    .start-balance-row.locked {
+      opacity: 0.88;
+      cursor: default;
+    }
+
+    .start-balance-label {
+      font-size: 0.79rem;
+      line-height: 1.25;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+    }
+
+    .start-balance-val {
+      font-size: 0.93rem;
+      line-height: 1.25;
+      font-weight: 700;
+      color: var(--text-main);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Einheitliche Höhe, Zeilenhöhe und Schriftgröße in allen 3 Monaten */
+    .mini-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .mini-stats.three-cols {
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .stat-pill {
+      padding: 10px 8px;
+      min-height: 56px;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .stat-pill.income {
+      background: var(--green-soft);
+      border: 1px solid rgba(52, 211, 153, 0.25);
+    }
+
+    .stat-pill.expense {
+      background: var(--red-soft);
+      border: 1px solid rgba(251, 113, 133, 0.25);
+    }
+
+    /* Gleiches Design wie das Startguthaben-Feld darüber */
+    .stat-pill.diff {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      opacity: 0.88;
+    }
+
+    .stat-pill span:first-child {
+      font-size: 0.72rem;
+      line-height: 1.2;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .stat-pill span:last-child {
+      font-size: 0.95rem;
+      line-height: 1.25;
+      letter-spacing: -0.2px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .stat-pill.income span:last-child {
+      color: var(--green);
+    }
+
+    .stat-pill.expense span:last-child {
+      color: var(--red);
+    }
+
+    .stat-pill.diff span:last-child {
+      color: var(--text-main);
+    }
+
+    /* Sektionen & Listen */
+    .section-title {
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--text-muted);
+      margin: 18px 4px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .item-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .item-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      transition: background 0.15s ease;
+    }
+
+    .item-card:active {
+      background: var(--bg-card-hover);
+    }
+
+    .item-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      flex: 1;
+      cursor: pointer;
+    }
+
+    .badge-sign {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 1rem;
+      flex-shrink: 0;
+    }
+
+    .badge-sign.plus {
+      background: var(--green-soft);
+      color: var(--green);
+    }
+
+    .badge-sign.minus {
+      background: var(--red-soft);
+      color: var(--red);
+    }
+
+    .badge-sign.yellow {
+      background: var(--yellow-soft);
+      color: var(--yellow);
+    }
+
+    .item-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .item-name {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .item-sub {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .item-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .item-amount {
+      font-size: 0.98rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .item-amount.plus {
+      color: var(--green);
+    }
+
+    .item-amount.minus {
+      color: var(--red);
+    }
+
+    .item-amount.yellow {
+      color: var(--yellow);
+    }
+
+    /* Sonderposten (jährliche & unregelmäßige Posten) */
+    .badge-sign.special {
+      background: var(--special-soft);
+      color: var(--special);
+    }
+
+    .item-amount.special {
+      color: var(--special);
+    }
+
+    /* Ein- und ausklappbare Bereiche in den Einstellungen */
+    .section-title.collapsible {
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+      gap: 10px;
+    }
+
+    .section-title .chevron {
+      flex-shrink: 0;
+      font-size: 0.7rem;
+      transition: transform 0.2s ease;
+    }
+
+    .section-title.collapsed .chevron {
+      transform: rotate(-90deg);
+    }
+
+
+    .btn-add-special {
+      width: 100%;
+      margin-top: 8px;
+    }
+
+    .preview-month {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      font-size: 0.85rem;
+    }
+
+    .preview-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 0.78rem;
+      letter-spacing: 0.6px;
+      color: var(--text-main);
+      margin-bottom: 4px;
+    }
+
+    .preview-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+
+    .preview-row span:first-child {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .preview-row span:last-child {
+      color: var(--special);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .preview-stats {
+      margin-top: 8px;
+    }
+
+    .stat-pill.special {
+      background: var(--special-soft);
+      border: 1px solid var(--special);
+    }
+
+    .stat-pill.special span:last-child {
+      color: var(--special);
+    }
+
+    .due-row {
+      display: grid;
+      grid-template-columns: 3fr 2fr;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+
+    .icon-btn.delete:active {
+      background: var(--red-soft);
+      color: var(--red);
+    }
+
+    /* Einstellungen-spezifisch */
+    .settings-info {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+      margin-bottom: 16px;
+    }
+
+    .toggle-checkbox {
+      width: 22px;
+      height: 22px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .backup-row {
+      display: flex;
+      gap: 10px;
+    }
+
+    /* Backup-Bereich in den Einstellungen */
+    .backup-card {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 0;
+    }
+
+    .backup-status {
+      font-size: 0.8rem;
+      line-height: 1.6;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--bg-main);
+      border: 1px solid var(--border);
+    }
+
+    .backup-status b {
+      color: var(--text-main);
+    }
+
+    .reminder-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .reminder-label {
+      color: var(--text-main);
+      font-weight: 600;
+      font-size: 0.86rem;
+    }
+
+    .reminder-sub {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    .reminder-row .form-select {
+      width: 92px;
+      flex-shrink: 0;
+    }
+
+    .btn-test-banner {
+      width: 100%;
+      padding: 10px;
+      border-radius: 12px;
+      border: 1px dashed var(--border);
+      background: transparent;
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    /* Backup-Banner: schmaler roter Streifen ganz oben, volle Breite, ohne Rundungen */
+    #backupBanner:empty { display: none; }
+    #backupBanner { margin: -16px -16px 12px; }
+
+    .backup-banner {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 16px;
+      background: #c81e3a;
+      color: #fff;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.25);
+    }
+
+    .bb-text { flex: 1; min-width: 0; line-height: 1.25; }
+    .bb-text b { display: block; font-size: 0.8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bb-text span { display: block; font-size: 0.68rem; color: rgba(255, 255, 255, 0.8); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bb-btns { display: flex; gap: 6px; flex-shrink: 0; }
+
+    .bb-btns button {
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 0;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .bb-now { border: none; background: #fff; color: #9f1239; }
+    .bb-later { border: 1px solid rgba(255, 255, 255, 0.6); background: transparent; color: #fff; }
+
+    .btn-secondary {
+      flex: 1;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-main);
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    /* Floating Action Button */
+    .fab {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      padding: 15px 22px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      box-shadow: 0 8px 25px rgba(99, 102, 241, 0.55);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      z-index: 30;
+      transition: transform 0.15s ease;
+    }
+
+    .fab:active {
+      transform: scale(0.95);
+    }
+
+    /* Modal Dialog – Tastatur-sicher oben ausgerichtet */
+    .modal-backdrop {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 100dvh;
+      background: rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      display: none;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 8px 12px;
+      z-index: 50;
+      overflow-y: auto;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-sheet {
+      background: var(--bg-card);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 20px;
+      width: 100%;
+      max-width: 480px;
+      max-height: calc(100% - 6px);
+      overflow-y: auto;
+      padding: 14px 16px 15px;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.65);
+      animation: popIn 0.18s ease-out;
+    }
+
+    @keyframes popIn {
+      from {
+        opacity: 0;
+        transform: translateY(-10px) scale(0.98);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .modal-title {
+      font-size: 1rem;
+      font-weight: 800;
+      margin-bottom: 10px;
+    }
+
+    .modal-hint {
+      font-size: 0.79rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px 11px;
+      margin-bottom: 10px;
+    }
+
+    .form-group {
+      margin-bottom: 9px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+
+    .form-input, .form-select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--bg-main);
+      color: var(--text-main);
+      font-size: 0.96rem;
+      outline: none;
+    }
+
+    .form-input:focus {
+      border-color: var(--accent);
+    }
+
+    .type-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .type-option {
+      padding: 9px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--bg-main);
+      color: var(--text-muted);
+      font-weight: 700;
+      font-size: 0.88rem;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .type-option.active-income {
+      background: var(--green-soft);
+      color: var(--green);
+      border-color: var(--green);
+    }
+
+    .type-option.active-expense {
+      background: var(--red-soft);
+      color: var(--red);
+      border-color: var(--red);
+    }
+
+    /* Farbauswahl für Ausgaben (Rot vs. Gelb) */
+    .color-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .color-option {
+      padding: 9px 10px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--bg-main);
+      color: var(--text-muted);
+      font-weight: 700;
+      font-size: 0.84rem;
+      text-align: center;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+
+    .color-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .color-dot.red { background: var(--red); }
+    .color-dot.yellow { background: var(--yellow); }
+
+    .color-option.active-red {
+      background: var(--red-soft);
+      color: var(--red);
+      border-color: var(--red);
+    }
+
+    .color-option.active-yellow {
+      background: var(--yellow-soft);
+      color: var(--yellow);
+      border-color: var(--yellow);
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .btn-cancel {
+      flex: 1;
+      padding: 11px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text-muted);
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .btn-save {
+      flex: 2;
+      padding: 11px;
+      border-radius: 11px;
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div id="backupBanner"></div>
+    <div class="app-title-row">
+      <div class="app-title">Finanzplaner</div>
+      <button class="btn-finish-month" onclick="openRolloverModal()">
+        <span>🔄 Monat abschließen</span>
+      </button>
+    </div>
+    <div class="tab-bar" id="tabBar"></div>
+  </header>
+
+  <main id="mainContent"></main>
+
+  <button class="fab" id="fabBtn" onclick="openItemModal()">
+    <span>＋</span> <span id="fabLabel">Eintrag</span>
+  </button>
+
+  <!-- Modal für Eintrag hinzufügen / bearbeiten -->
+  <div class="modal-backdrop" id="itemModal">
+    <div class="modal-sheet">
+      <div class="modal-title" id="modalTitle">Eintrag bearbeiten</div>
+      <div class="type-switch" id="typeSwitch">
+        <div class="type-option" id="optIncome" onclick="setModalType('income')">＋ Einnahme</div>
+        <div class="type-option" id="optExpense" onclick="setModalType('expense')">－ Ausgabe</div>
+      </div>
+      <div class="form-group">
+        <label>Bezeichnung</label>
+        <input type="text" enterkeyhint="next" class="form-input" id="inputName" placeholder="z. B. Ernährung, GTA 6, Geschenke...">
+      </div>
+      <div class="form-group">
+        <label>Betrag in €</label>
+        <input type="text" inputmode="decimal" enterkeyhint="done" class="form-input" id="inputAmount" placeholder="0,00">
+      </div>
+      <div class="form-group" id="colorGroup">
+        <label>Farbe / Hervorhebung</label>
+        <div class="color-switch">
+          <div class="color-option" id="optColorRed" onclick="setModalColor('red')">
+            <span class="color-dot red"></span><span>Rot (Fix)</span>
+          </div>
+          <div class="color-option" id="optColorYellow" onclick="setModalColor('yellow')">
+            <span class="color-dot yellow"></span><span>Gelb</span>
+          </div>
+        </div>
+      </div>
+      <div id="recurringGroup">
+        <div class="form-group">
+          <label>Rhythmus</label>
+          <select class="form-select" id="selectRhythm" onchange="updateRhythmInput()"></select>
+        </div>
+        <div class="form-group" id="customIntervalGroup">
+          <label>Alle wie viele Monate?</label>
+          <input type="text" inputmode="numeric" enterkeyhint="done" class="form-input" id="inputInterval" placeholder="z. B. 4">
+        </div>
+        <div class="form-group">
+          <label id="labelDue">Nächste Fälligkeit</label>
+          <div class="due-row">
+            <select class="form-select" id="selectDueMonth"></select>
+            <select class="form-select" id="selectDueYear"></select>
+          </div>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-cancel" onclick="closeModals()">Abbrechen</button>
+        <button class="btn-save" onclick="saveItemModal()">Speichern</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal für aktuellen Kontostand im 1. Monat -->
+  <div class="modal-backdrop" id="startBalanceModal">
+    <div class="modal-sheet">
+      <div class="modal-title">Aktuellen Kontostand anpassen</div>
+      <div class="modal-hint">
+        Nur im ersten Monat editierbar. Die Folgemonate übernehmen automatisch den jeweiligen Restbetrag des Vormonats.
+      </div>
+      <div class="form-group">
+        <label id="labelStartBalance">Aktueller Kontostand (= + ... €)</label>
+        <input type="text" inputmode="decimal" enterkeyhint="done" class="form-input" id="inputStartBalance" placeholder="0,00">
+      </div>
+      <div class="modal-actions">
+        <button class="btn-cancel" onclick="closeModals()">Abbrechen</button>
+        <button class="btn-save" onclick="saveStartBalance()">Speichern</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal für Monatsabschluss -->
+  <div class="modal-backdrop" id="rolloverModal">
+    <div class="modal-sheet">
+      <div class="modal-title">Monat abschließen & neuen anlegen</div>
+      <div class="form-group">
+        <label>Welcher beendete Monat soll gelöscht werden?</label>
+        <select class="form-select" id="selectDeleteMonth"></select>
+      </div>
+      <div class="form-group">
+        <label>Name des neuen Monats</label>
+        <input type="text" enterkeyhint="done" class="form-input" id="inputNewMonthName" placeholder="z. B. JANUAR">
+      </div>
+      <div class="modal-hint" id="rolloverSpecialHint"></div>
+      <div class="modal-hint" id="rolloverHint">
+        Beim Löschen des ältesten Monats wird dessen Restbetrag automatisch als neuer aktueller Kontostand in den Folgemonat übernommen. Der neue 3. Monat übernimmt sein Startguthaben automatisch aus dem 2. Monat.
+      </div>
+      <div class="modal-actions">
+        <button class="btn-cancel" onclick="closeModals()">Abbrechen</button>
+        <button class="btn-save" onclick="confirmRollover()">Monat wechseln</button>
+      </div>
+    </div>
+  </div>
+
+  <input type="file" id="importFile" style="display:none" accept=".json" onchange="importData(event)">
+
+  <script>
+    const STORAGE_KEY = 'pixel_budget_app_v2';
+
+    // Startdaten für die erste Nutzung: drei leere Monate ab dem aktuellen Monat
+    function createDefaultData() {
+      const start = currentYm();
+      const months = [0, 1, 2].map(i => ({
+        id: 'm_' + (start + i),
+        name: MONTH_NAMES[(start + i) % 12],
+        ym: start + i,
+        startBalance: 0,
+        items: []
+      }));
+      return { activeTab: months[0].id, months, templates: [], recurring: [] };
+    }
+
+    const MONTH_NAMES = [
+      'JANUAR', 'FEBRUAR', 'MÄRZ', 'APRIL', 'MAI', 'JUNI',
+      'JULI', 'AUGUST', 'SEPTEMBER', 'OKTOBER', 'NOVEMBER', 'DEZEMBER'
+    ];
+
+    /* Sonderposten: jährliche & unregelmäßige Einnahmen/Ausgaben.
+       Monatsschlüssel (ym) = Jahr * 12 + Monatsindex (0 = Januar) */
+    const ym = (year, monthIdx) => year * 12 + monthIdx;
+
+    // Intervall in Monaten, 0 = einmalig
+    const RHYTHM_OPTIONS = [
+      [0, 'Einmalig'],
+      [1, 'Monatlich'],
+      [2, 'Alle 2 Monate'],
+      [3, 'Vierteljährlich'],
+      [6, 'Halbjährlich'],
+      [12, 'Jährlich']
+    ];
+
+    function currentYm() {
+      const now = new Date();
+      return ym(now.getFullYear(), now.getMonth());
+    }
+
+    function ymLabel(k) {
+      return `${MONTH_NAMES[k % 12]} ${Math.floor(k / 12)}`;
+    }
+
+    // Kurzform für enge Zeilen, z. B. "Dez 2026"
+    function ymShort(k) {
+      const n = MONTH_NAMES[k % 12];
+      return `${n.charAt(0) + n.slice(1, 3).toLowerCase()} ${Math.floor(k / 12)}`;
+    }
+
+    function rhythmLabel(interval) {
+      const opt = RHYTHM_OPTIONS.find(o => o[0] === interval);
+      return opt ? opt[1] : `Alle ${interval} Monate`;
+    }
+
+    function rhythmShort(interval) {
+      if (interval === 0) return 'einmalig';
+      if (interval === 1) return 'monatlich';
+      if (interval === 12) return 'jährlich';
+      return `alle ${interval} Mon.`;
+    }
+
+    function isDueIn(r, k) {
+      if (typeof k !== 'number') return false;
+      const d = k - r.startYm;
+      if (d < 0) return false;
+      return r.interval ? d % r.interval === 0 : d === 0;
+    }
+
+    // Nächste Fälligkeit ab Monat fromK (null = einmaliger Posten liegt in der Vergangenheit)
+    function nextDueYm(r, fromK) {
+      if (r.startYm >= fromK) return r.startYm;
+      if (!r.interval) return null;
+      return r.startYm + Math.ceil((fromK - r.startYm) / r.interval) * r.interval;
+    }
+
+    // Nächster Monatsschlüssel nach prev, der zum Monatsnamen passt (unbekannter Name: Folgemonat)
+    function keyAfter(prev, monthIdx) {
+      if (monthIdx === -1) return prev + 1;
+      let k = prev + 1;
+      while (k % 12 !== monthIdx) k++;
+      return k;
+    }
+
+    // Monate haben nur einen Namen ohne Jahr: Jahr einmalig ableiten und als ym speichern
+    function assignMonthKeys(months) {
+      let prev = null;
+      months.forEach(m => {
+        if (typeof m.ym !== 'number') {
+          const mi = MONTH_NAMES.indexOf(String(m.name || '').trim().toUpperCase());
+          if (prev !== null) {
+            m.ym = keyAfter(prev, mi);
+          } else {
+            const now = currentYm();
+            const year = Math.floor(now / 12);
+            m.ym = mi === -1
+              ? now
+              : [year - 1, year, year + 1].map(y => ym(y, mi)).sort((a, b) => Math.abs(a - now) - Math.abs(b - now))[0];
+          }
+        }
+        prev = m.ym;
+      });
+    }
+
+    // Fällige Sonderposten in alle angelegten Monate einpflegen, nicht mehr fällige entfernen
+    function syncRecurring(data) {
+      const list = data.recurring || [];
+      data.months.forEach(m => {
+        const skipped = m.skippedRecurring || [];
+        m.items = m.items.filter(i => {
+          if (!i.recurringId) return true;
+          const r = list.find(x => x.id === i.recurringId);
+          return r && isDueIn(r, m.ym);
+        });
+        list.forEach(r => {
+          if (!isDueIn(r, m.ym) || skipped.includes(r.id)) return;
+          if (m.items.some(i => i.recurringId === r.id)) return;
+          m.items.push({
+            id: 'rec_' + r.id + '_' + m.ym,
+            type: r.type,
+            name: r.name,
+            amount: r.amount,
+            color: 'red',
+            recurringId: r.id
+          });
+        });
+      });
+    }
+
+    function roundCents(val) {
+      return Math.round((val + Number.EPSILON) * 100) / 100;
+    }
+
+    function sortItemsDescending(list) {
+      if (!Array.isArray(list)) return;
+      list.sort((a, b) => b.amount - a.amount);
+    }
+
+    function sortAllData(dataObj) {
+      if (!dataObj) return;
+      if (Array.isArray(dataObj.months)) {
+        dataObj.months.forEach(m => sortItemsDescending(m.items));
+      }
+      if (Array.isArray(dataObj.templates)) {
+        sortItemsDescending(dataObj.templates);
+      }
+    }
+
+    function getCalculatedMonths() {
+      let prevRest = 0;
+      return state.months.map((m, idx) => {
+        const incomes = m.items.filter(i => i.type === 'income');
+        const expenses = m.items.filter(i => i.type === 'expense');
+        const sumIncome = roundCents(incomes.reduce((acc, i) => acc + i.amount, 0));
+        const sumExpense = roundCents(expenses.reduce((acc, i) => acc + i.amount, 0));
+        const diff = roundCents(sumIncome - sumExpense);
+        const effectiveStart = idx === 0 ? roundCents(m.startBalance || 0) : prevRest;
+        const rest = roundCents(effectiveStart + diff);
+        prevRest = rest;
+        return {
+          month: m,
+          index: idx,
+          isFirst: idx === 0,
+          prevMonthName: idx > 0 ? state.months[idx - 1].name : null,
+          incomes,
+          expenses,
+          sumIncome,
+          sumExpense,
+          diff,
+          effectiveStart,
+          rest
+        };
+      });
+    }
+
+    let state = loadState();
+    let editingItemId = null;
+    let modalType = 'expense';
+    let modalColor = 'red';
+    let modalMode = 'item'; // 'item' | 'template' | 'recurring'
+    let modalLinked = false; // Monats-Eintrag, der aus einem Sonderposten stammt
+
+    function loadState() {
+      let loaded = null;
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) loaded = JSON.parse(raw);
+      } catch (e) {}
+      return normalizeData(loaded || createDefaultData());
+    }
+
+    // Migrationen & Ergänzungen, auch für geladene Backups
+    function normalizeData(data) {
+      if (Array.isArray(data.months)) {
+        data.months.forEach(m => {
+          (m.items || []).forEach(item => {
+            if (item.type === 'expense') {
+              if (!item.color) {
+                item.color = 'red';
+              } else if (item.color === 'cyan' || item.color === 'orange') {
+                item.color = 'yellow';
+              }
+            }
+          });
+        });
+      }
+      if (Array.isArray(data.templates)) {
+        data.templates.forEach(tpl => {
+          if (tpl.color === 'cyan' || tpl.color === 'orange') tpl.color = 'yellow';
+        });
+      }
+      data.colorMigratedV3 = true;
+
+      if (!Array.isArray(data.recurring)) data.recurring = [];
+      delete data.specialColor; // Farbauswahl entfernt, Sonderposten sind fest blau
+      assignMonthKeys(data.months);
+      syncRecurring(data);
+
+      sortAllData(data);
+      return data;
+    }
+
+    function saveState() {
+      sortAllData(state);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function formatEUR(val) {
+      return val.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+    }
+
+    function parseAmount(str) {
+      if (!str) return 0;
+      const cleaned = String(str).replace(/\./g, '').replace(',', '.').replace(/[^0-9.-]/g, '');
+      const num = parseFloat(cleaned);
+      return isNaN(num) ? 0 : Math.abs(num);
+    }
+
+    function parseSignedAmount(str) {
+      if (!str) return 0;
+      const cleaned = String(str).replace(/\./g, '').replace(',', '.').replace(/[^0-9.-]/g, '');
+      const num = parseFloat(cleaned);
+      return isNaN(num) ? 0 : num;
+    }
+
+    function getExpenseColorClass(item) {
+      if (item.recurringId) return 'special';
+      if (item.type === 'income') return 'plus';
+      if (item.color === 'yellow' || item.color === 'cyan' || item.color === 'orange') return 'yellow';
+      return 'minus';
+    }
+
+    function switchTab(tabId) {
+      state.activeTab = tabId;
+      saveState();
+      render();
+    }
+
+    function render() {
+      sortAllData(state);
+      renderTabs();
+      const main = document.getElementById('mainContent');
+      const fabLabel = document.getElementById('fabLabel');
+
+      if (state.activeTab === 'settings') {
+        fabLabel.textContent = 'Vorlage +';
+        renderSettings(main);
+      } else {
+        fabLabel.textContent = 'Eintrag +';
+        const calcs = getCalculatedMonths();
+        const activeCalc = calcs.find(c => c.month.id === state.activeTab) || calcs[0];
+        if (activeCalc) {
+          state.activeTab = activeCalc.month.id;
+          renderMonth(main, activeCalc);
+        }
+      }
+    }
+
+    function renderTabs() {
+      const bar = document.getElementById('tabBar');
+      bar.innerHTML = '';
+
+      const monthsWrap = document.createElement('div');
+      monthsWrap.className = 'tab-months';
+
+      state.months.forEach(m => {
+        const btn = document.createElement('button');
+        btn.className = 'tab-btn' + (state.activeTab === m.id ? ' active' : '');
+        btn.textContent = m.name;
+        btn.onclick = () => switchTab(m.id);
+        monthsWrap.appendChild(btn);
+      });
+
+      bar.appendChild(monthsWrap);
+
+      const settingsBtn = document.createElement('button');
+      settingsBtn.className = 'tab-btn-settings' + (state.activeTab === 'settings' ? ' active' : '');
+      settingsBtn.title = 'Einstellungen';
+      settingsBtn.setAttribute('aria-label', 'Einstellungen');
+      settingsBtn.textContent = '⚙️';
+      settingsBtn.onclick = () => switchTab('settings');
+      bar.appendChild(settingsBtn);
+    }
+
+    function renderMonth(container, calc) {
+      const { month, isFirst, prevMonthName, incomes, expenses, sumIncome, sumExpense, diff, effectiveStart, rest } = calc;
+      const restSign = rest >= 0 ? '+ ' : '- ';
+      const startSign = effectiveStart >= 0 ? '+ ' : '- ';
+      const diffSign = diff >= 0 ? '+ ' : '- ';
+
+      const startBalanceRowHtml = isFirst
+        ? `
+          <div class="start-balance-row editable" onclick="openStartBalanceModal()">
+            <div class="start-balance-label">
+              <span>🏦 Aktueller Kontostand (bearbeiten)</span>
+            </div>
+            <div class="start-balance-val">= ${startSign}${formatEUR(Math.abs(effectiveStart))}</div>
+          </div>
+        `
+        : `
+          <div class="start-balance-row locked">
+            <div class="start-balance-label">
+              <span>🔗 Startguthaben (Rest ${escapeHtml(prevMonthName)})</span>
+            </div>
+            <div class="start-balance-val">= ${startSign}${formatEUR(Math.abs(effectiveStart))}</div>
+          </div>
+        `;
+
+      const miniStatsHtml = isFirst
+        ? `
+          <div class="mini-stats">
+            <div class="stat-pill income">
+              <span>Einnahmen (${incomes.length})</span>
+              <span>+ ${formatEUR(sumIncome)}</span>
+            </div>
+            <div class="stat-pill expense">
+              <span>Ausgaben (${expenses.length})</span>
+              <span>- ${formatEUR(sumExpense)}</span>
+            </div>
+          </div>
+        `
+        : `
+          <div class="mini-stats three-cols">
+            <div class="stat-pill income">
+              <span>Einnahmen (${incomes.length})</span>
+              <span>+ ${formatEUR(sumIncome)}</span>
+            </div>
+            <div class="stat-pill expense">
+              <span>Ausgaben (${expenses.length})</span>
+              <span>- ${formatEUR(sumExpense)}</span>
+            </div>
+            <div class="stat-pill diff">
+              <span>Differenz</span>
+              <span>${diffSign}${formatEUR(Math.abs(diff))}</span>
+            </div>
+          </div>
+        `;
+
+      let html = `
+        <div class="summary-card">
+          <div class="summary-header">
+            <div class="month-heading">${escapeHtml(month.name)} GELD</div>
+            <div class="rest-box">
+              <div class="rest-label">Restbetrag</div>
+              <div class="rest-amount ${rest >= 0 ? 'rest-positive' : 'rest-negative'}">
+                = ${restSign}${formatEUR(Math.abs(rest))}
+              </div>
+            </div>
+          </div>
+
+          ${startBalanceRowHtml}
+          ${miniStatsHtml}
+        </div>
+      `;
+
+      html += `
+        <div class="section-title">
+          <span>Einnahmen</span>
+          <span>+ ${formatEUR(sumIncome)}</span>
+        </div>
+        <div class="item-list">
+          ${incomes.map(item => renderItemCard(item)).join('')}
+        </div>
+
+        <div class="section-title">
+          <span>Ausgaben</span>
+          <span>- ${formatEUR(sumExpense)}</span>
+        </div>
+        <div class="item-list">
+          ${expenses.map(item => renderItemCard(item)).join('')}
+        </div>
+      `;
+
+      container.innerHTML = html;
+    }
+
+    // Betrag mit Vorzeichen; bei Sonderposten ohne Betrag steht "offen"
+    function signedAmount(type, amount) {
+      if (!amount) return 'offen';
+      return `${type === 'income' ? '+' : '-'} ${formatEUR(amount)}`;
+    }
+
+    function renderItemCard(item) {
+      const isPlus = item.type === 'income';
+      const colorClass = getExpenseColorClass(item);
+      const rec = item.recurringId ? state.recurring.find(r => r.id === item.recurringId) : null;
+      const sub = rec ? `📅 ${rhythmLabel(rec.interval)}` : 'Antippen zum Bearbeiten';
+      return `
+        <div class="item-card">
+          <div class="item-left" onclick="openItemModal('${item.id}')">
+            <div class="badge-sign ${colorClass}">${isPlus ? '+' : '−'}</div>
+            <div class="item-info">
+              <div class="item-name">${escapeHtml(item.name)}</div>
+              <div class="item-sub">${sub}</div>
+            </div>
+          </div>
+          <div class="item-right">
+            <div class="item-amount ${colorClass}" onclick="openItemModal('${item.id}')">
+              ${rec ? signedAmount(item.type, item.amount) : `${isPlus ? '+' : '-'} ${formatEUR(item.amount)}`}
+            </div>
+            <button class="icon-btn delete" title="Löschen" onclick="deleteItem('${item.id}')">✕</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSettings(container) {
+      const incomes = state.templates.filter(t => t.type === 'income');
+      const expenses = state.templates.filter(t => t.type === 'expense');
+
+      const activeIncomeSum = incomes.filter(t => t.enabled).reduce((a, b) => a + b.amount, 0);
+      const activeExpenseSum = expenses.filter(t => t.enabled).reduce((a, b) => a + b.amount, 0);
+
+      let html = `
+        ${collapsibleSection('incomes', `Standard-Einnahmen (aktiv: + ${formatEUR(activeIncomeSum)})`, `
+          <div class="item-list">
+            ${incomes.map(t => renderTemplateCard(t)).join('')}
+          </div>
+        `)}
+
+        ${collapsibleSection('expenses', `Standard-Ausgaben (aktiv: - ${formatEUR(activeExpenseSum)})`, `
+          <div class="item-list">
+            ${expenses.map(t => renderTemplateCard(t)).join('')}
+          </div>
+        `)}
+
+        ${collapsibleSection('special', `📅 Sonderposten (${state.recurring.length})`, renderSpecialSection())}
+
+        ${collapsibleSection('preview', '📆 Vorschau nächste 12 Monate', renderPreviewSection())}
+
+        ${collapsibleSection('backup', '💾 Backup', `
+        <div class="settings-info backup-card">
+          <div class="backup-row">
+            <button class="btn-secondary" onclick="exportData()">💾 Backup speichern</button>
+            <button class="btn-secondary" onclick="document.getElementById('importFile').click()">📂 Backup laden</button>
+          </div>
+          <div class="reminder-row">
+            <div>
+              <div class="reminder-label">🔔 Erinnern ab dem</div>
+              <div class="reminder-sub">Tag im Monat, ab dem oben ein Banner ans Backup erinnert</div>
+            </div>
+            <select class="form-select" onchange="setReminderDay(this.value)">
+              <option value="0" ${backupMeta.reminderDay ? '' : 'selected'}>Aus</option>
+              ${Array.from({ length: 28 }, (_, i) => `<option value="${i + 1}" ${backupMeta.reminderDay === i + 1 ? 'selected' : ''}>${i + 1}.</option>`).join('')}
+            </select>
+          </div>
+          <div class="backup-status">
+            <div>${backupMeta.lastBackup ? `Letztes Backup: <b>${dateDe(backupMeta.lastBackup)}</b> (${daysAgo(backupMeta.lastBackup)})` : 'Noch kein Backup gespeichert.'}</div>
+            <div>${nextReminderText()}</div>
+          </div>
+          <button class="btn-test-banner" onclick="testBackupBanner()">🧪 Erinnerungs-Banner jetzt testen</button>
+        </div>
+        `)}
+      `;
+
+      container.innerHTML = html;
+    }
+
+    // Bereich mit antippbarer Überschrift zum Ein- und Ausklappen
+    function collapsibleSection(key, title, body) {
+      const collapsed = !!uiState.collapsed[key];
+      return `
+        <div class="section-title collapsible ${collapsed ? 'collapsed' : ''}" onclick="toggleSection('${key}')">
+          <span>${title}</span>
+          <span class="chevron">▼</span>
+        </div>
+        ${collapsed ? '' : body}
+      `;
+    }
+
+    function toggleSection(key) {
+      uiState.collapsed[key] = !uiState.collapsed[key];
+      saveUiState();
+      render();
+    }
+
+    function renderSpecialSection() {
+      const curK = currentYm();
+      const sorted = state.recurring
+        .map(r => ({ r, next: nextDueYm(r, curK) }))
+        .sort((a, b) => (a.next ?? Infinity) - (b.next ?? Infinity));
+
+      const cards = sorted.map(({ r, next }) => `
+        <div class="item-card">
+          <div class="item-left" onclick="openRecurringModal('${r.id}')">
+            <div class="badge-sign special">${r.type === 'income' ? '+' : '−'}</div>
+            <div class="item-info">
+              <div class="item-name">${escapeHtml(r.name)}</div>
+              <div class="item-sub">${next === null ? `erledigt (${ymShort(r.startYm)})` : `📅 ${ymShort(next)}`} · ${rhythmShort(r.interval)}</div>
+            </div>
+          </div>
+          <div class="item-right">
+            <div class="item-amount special" onclick="openRecurringModal('${r.id}')">${signedAmount(r.type, r.amount)}</div>
+            <button class="icon-btn delete" title="Löschen" onclick="deleteRecurring('${r.id}')">✕</button>
+          </div>
+        </div>
+      `).join('');
+
+      return `
+        <div class="item-list">${cards}</div>
+        <button class="btn-secondary btn-add-special" onclick="openRecurringModal()">＋ Sonderposten hinzufügen</button>
+      `;
+    }
+
+    function renderPreviewSection() {
+      const curK = currentYm();
+      let sumIncome = 0;
+      let sumExpense = 0;
+      let monthsHtml = '';
+
+      for (let k = curK; k < curK + 12; k++) {
+        const due = state.recurring.filter(r => isDueIn(r, k));
+        if (!due.length) continue;
+        const monthSum = roundCents(due.reduce((acc, r) => acc + (r.type === 'income' ? r.amount : -r.amount), 0));
+        due.forEach(r => {
+          if (r.type === 'income') sumIncome += r.amount;
+          else sumExpense += r.amount;
+        });
+        monthsHtml += `
+          <div class="preview-month">
+            <div class="preview-head">
+              <span>${ymLabel(k)}</span>
+              <span>${monthSum >= 0 ? '+' : '-'} ${formatEUR(Math.abs(monthSum))}</span>
+            </div>
+            ${due.map(r => `
+              <div class="preview-row">
+                <span>${escapeHtml(r.name)}</span>
+                <span>${signedAmount(r.type, r.amount)}</span>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      sumIncome = roundCents(sumIncome);
+      sumExpense = roundCents(sumExpense);
+      const reserve = roundCents(sumExpense / 12);
+
+      return `
+        <div class="item-list">${monthsHtml || '<div class="settings-info">Keine Sonderposten in den nächsten 12 Monaten.</div>'}</div>
+        <div class="mini-stats three-cols preview-stats">
+          <div class="stat-pill income">
+            <span>Einnahmen</span>
+            <span>+ ${formatEUR(sumIncome)}</span>
+          </div>
+          <div class="stat-pill expense">
+            <span>Ausgaben</span>
+            <span>- ${formatEUR(sumExpense)}</span>
+          </div>
+          <div class="stat-pill special">
+            <span>Rücklage</span>
+            <span>${formatEUR(reserve)}</span>
+          </div>
+        </div>
+        <div class="item-sub preview-stats">💡 Rücklage = Sonderausgaben der nächsten 12 Monate ÷ 12. So viel solltest du jeden Monat dafür zur Seite legen.</div>
+      `;
+    }
+
+    function renderTemplateCard(t) {
+      const isPlus = t.type === 'income';
+      const colorClass = getExpenseColorClass(t);
+      return `
+        <div class="item-card">
+          <input type="checkbox" class="toggle-checkbox" ${t.enabled ? 'checked' : ''} onchange="toggleTemplate('${t.id}')">
+          <div class="item-left" onclick="openItemModal('${t.id}')">
+            <div class="item-info">
+              <div class="item-name">${escapeHtml(t.name)}</div>
+              <div class="item-sub">${t.enabled ? 'Wird im neuen Monat übernommen' : 'Pausiert'}</div>
+            </div>
+          </div>
+          <div class="item-right">
+            <div class="item-amount ${colorClass}" onclick="openItemModal('${t.id}')">
+              ${isPlus ? '+' : '-'} ${formatEUR(t.amount)}
+            </div>
+            <button class="icon-btn delete" onclick="deleteItem('${t.id}')">✕</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function toggleTemplate(id) {
+      const tpl = state.templates.find(t => t.id === id);
+      if (tpl) {
+        tpl.enabled = !tpl.enabled;
+        saveState();
+        render();
+      }
+    }
+
+    /* Dynamische Anpassung an die Bildschirmtastatur des Smartphones */
+    function updateModalViewportHeight() {
+      const vv = window.visualViewport;
+      const backdrops = document.querySelectorAll('.modal-backdrop');
+      if (vv) {
+        backdrops.forEach(b => {
+          b.style.height = vv.height + 'px';
+          b.style.top = vv.offsetTop + 'px';
+        });
+      }
+    }
+
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', updateModalViewportHeight);
+      window.visualViewport.addEventListener('scroll', updateModalViewportHeight);
+    }
+
+    /* Enter-Tasten-Navigation auf der Smartphone-Tastatur */
+    document.getElementById('inputName').addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        document.getElementById('inputAmount').focus();
+      }
+    });
+
+    document.getElementById('inputAmount').addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        saveItemModal();
+      }
+    });
+
+    document.getElementById('inputStartBalance').addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        saveStartBalance();
+      }
+    });
+
+    document.getElementById('inputNewMonthName').addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        confirmRollover();
+      }
+    });
+
+    /* Eintrags-Modal */
+    function setModalType(type) {
+      modalType = type;
+      document.getElementById('optIncome').className = 'type-option' + (type === 'income' ? ' active-income' : '');
+      document.getElementById('optExpense').className = 'type-option' + (type === 'expense' ? ' active-expense' : '');
+      // Sonderposten haben ihre eigene Farbe, daher dort keine Rot/Gelb-Auswahl
+      const showColor = type === 'expense' && modalMode !== 'recurring' && !modalLinked;
+      document.getElementById('colorGroup').style.display = showColor ? 'block' : 'none';
+    }
+
+    function setModalColor(color) {
+      modalColor = (color === 'yellow' || color === 'cyan' || color === 'orange') ? 'yellow' : 'red';
+      document.getElementById('optColorRed').className = 'color-option' + (modalColor === 'red' ? ' active-red' : '');
+      document.getElementById('optColorYellow').className = 'color-option' + (modalColor === 'yellow' ? ' active-yellow' : '');
+    }
+
+    function openItemModal(id = null) {
+      editingItemId = id;
+      const isSettings = state.activeTab === 'settings';
+      const list = isSettings
+        ? state.templates
+        : (state.months.find(m => m.id === state.activeTab)?.items || []);
+
+      const existing = id ? list.find(x => x.id === id) : null;
+
+      modalMode = isSettings ? 'template' : 'item';
+      modalLinked = !!(existing && existing.recurringId);
+      document.getElementById('recurringGroup').style.display = 'none';
+
+      document.getElementById('modalTitle').textContent = existing
+        ? (isSettings ? 'Vorlage bearbeiten' : (modalLinked ? 'Sonderposten in diesem Monat' : 'Eintrag bearbeiten'))
+        : (isSettings ? 'Neue Vorlage hinzufügen' : 'Neuer Eintrag');
+
+      setModalType(existing ? existing.type : 'expense');
+      setModalColor(existing && existing.color ? existing.color : 'red');
+      openItemSheet(existing);
+    }
+
+    // Gemeinsamer Teil: Felder füllen, Modal öffnen, Fokus setzen
+    function openItemSheet(existing) {
+      document.getElementById('inputName').value = existing ? existing.name : '';
+      document.getElementById('inputAmount').value = existing
+        ? existing.amount.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+        : '';
+
+      updateModalViewportHeight();
+      document.getElementById('itemModal').classList.add('open');
+      setTimeout(() => {
+        if (existing) {
+          const amountInput = document.getElementById('inputAmount');
+          amountInput.focus();
+          amountInput.select();
+        } else {
+          document.getElementById('inputName').focus();
+        }
+      }, 80);
+    }
+
+    /* Sonderposten-Modal */
+    function openRecurringModal(id = null) {
+      const r = id ? state.recurring.find(x => x.id === id) : null;
+      editingItemId = r ? r.id : null;
+      modalMode = 'recurring';
+      modalLinked = false;
+
+      document.getElementById('modalTitle').textContent = r ? 'Sonderposten bearbeiten' : 'Neuer Sonderposten';
+      setModalType(r ? r.type : 'expense');
+
+      const rhythm = document.getElementById('selectRhythm');
+      rhythm.innerHTML = RHYTHM_OPTIONS.map(([v, label]) => `<option value="${v}">${label}</option>`).join('')
+        + '<option value="custom">Alle X Monate</option>';
+      const interval = r ? r.interval : 12;
+      const isPreset = RHYTHM_OPTIONS.some(o => o[0] === interval);
+      rhythm.value = isPreset ? String(interval) : 'custom';
+      document.getElementById('inputInterval').value = isPreset ? '' : String(interval);
+
+      const curK = currentYm();
+      const dueK = r ? (nextDueYm(r, curK) ?? r.startYm) : curK + 1;
+      const firstYear = Math.min(Math.floor(curK / 12), Math.floor(dueK / 12));
+      document.getElementById('selectDueMonth').innerHTML = MONTH_NAMES
+        .map((n, i) => `<option value="${i}">${n.charAt(0) + n.slice(1).toLowerCase()}</option>`).join('');
+      document.getElementById('selectDueYear').innerHTML = Array.from({ length: 6 }, (_, i) => firstYear + i)
+        .map(y => `<option value="${y}">${y}</option>`).join('');
+      document.getElementById('selectDueMonth').value = String(dueK % 12);
+      document.getElementById('selectDueYear').value = String(Math.floor(dueK / 12));
+
+      document.getElementById('recurringGroup').style.display = 'block';
+      updateRhythmInput();
+      openItemSheet(r);
+    }
+
+    function updateRhythmInput() {
+      const value = document.getElementById('selectRhythm').value;
+      document.getElementById('customIntervalGroup').style.display = value === 'custom' ? 'block' : 'none';
+      document.getElementById('labelDue').textContent = value === '0' ? 'Fällig im' : 'Nächste Fälligkeit';
+    }
+
+    function saveRecurring(name, amount) {
+      const rhythm = document.getElementById('selectRhythm').value;
+      const interval = rhythm === 'custom'
+        ? parseInt(document.getElementById('inputInterval').value, 10)
+        : Number(rhythm);
+      if (rhythm === 'custom' && !(interval >= 1)) {
+        document.getElementById('inputInterval').focus();
+        return;
+      }
+      const startYm = ym(
+        Number(document.getElementById('selectDueYear').value),
+        Number(document.getElementById('selectDueMonth').value)
+      );
+
+      const r = editingItemId ? state.recurring.find(x => x.id === editingItemId) : null;
+      if (r) {
+        Object.assign(r, { type: modalType, name, amount, interval, startYm });
+        // Änderungen in die bereits eingefügten Monats-Einträge übernehmen
+        state.months.forEach(m => m.items.forEach(i => {
+          if (i.recurringId === r.id) Object.assign(i, { type: modalType, name, amount });
+        }));
+      } else {
+        state.recurring.push({
+          id: 'r_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          type: modalType,
+          name,
+          amount,
+          interval,
+          startYm
+        });
+      }
+
+      syncRecurring(state);
+      saveState();
+      closeModals();
+      render();
+    }
+
+    function deleteRecurring(id) {
+      state.recurring = state.recurring.filter(r => r.id !== id);
+      syncRecurring(state);
+      saveState();
+      render();
+    }
+
+    function saveItemModal() {
+      const name = document.getElementById('inputName').value.trim();
+      const amount = parseAmount(document.getElementById('inputAmount').value);
+      if (!name) return;
+      if (modalMode === 'recurring') {
+        saveRecurring(name, amount);
+        return;
+      }
+
+      const isSettings = state.activeTab === 'settings';
+      const list = isSettings
+        ? state.templates
+        : (state.months.find(m => m.id === state.activeTab)?.items || []);
+
+      if (editingItemId) {
+        const item = list.find(x => x.id === editingItemId);
+        if (item) {
+          item.type = modalType;
+          item.name = name;
+          item.amount = amount;
+          item.color = modalType === 'expense' ? modalColor : 'red';
+        }
+      } else {
+        const newItem = {
+          id: 'id_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          type: modalType,
+          name,
+          amount,
+          color: modalType === 'expense' ? modalColor : 'red'
+        };
+        if (isSettings) newItem.enabled = true;
+        list.push(newItem);
+      }
+
+      sortItemsDescending(list);
+      saveState();
+      closeModals();
+      render();
+    }
+
+    function deleteItem(id) {
+      const isSettings = state.activeTab === 'settings';
+      if (isSettings) {
+        state.templates = state.templates.filter(t => t.id !== id);
+      } else {
+        const month = state.months.find(m => m.id === state.activeTab);
+        if (month) {
+          // Gelöschte Sonderposten merken, damit sie in diesem Monat nicht wieder auftauchen
+          const removed = month.items.find(i => i.id === id);
+          if (removed && removed.recurringId) {
+            month.skippedRecurring = [...(month.skippedRecurring || []), removed.recurringId];
+          }
+          month.items = month.items.filter(i => i.id !== id);
+        }
+      }
+      saveState();
+      render();
+    }
+
+    /* Kontostand-Modal (nur für den 1. Monat erlaubt) */
+    function openStartBalanceModal() {
+      const firstMonth = state.months[0];
+      if (!firstMonth || state.activeTab !== firstMonth.id) return;
+
+      document.getElementById('labelStartBalance').textContent = `Aktueller Kontostand in ${firstMonth.name} (= + ... €)`;
+      document.getElementById('inputStartBalance').value = (firstMonth.startBalance || 0).toLocaleString('de-DE', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+      updateModalViewportHeight();
+      document.getElementById('startBalanceModal').classList.add('open');
+      setTimeout(() => {
+        const balanceInput = document.getElementById('inputStartBalance');
+        balanceInput.focus();
+        balanceInput.select();
+      }, 80);
+    }
+
+    function saveStartBalance() {
+      const firstMonth = state.months[0];
+      if (!firstMonth) return;
+      firstMonth.startBalance = parseSignedAmount(document.getElementById('inputStartBalance').value);
+      saveState();
+      closeModals();
+      render();
+    }
+
+    /* Monatswechsel Modal */
+    function getNextMonthName(lastMonthName) {
+      const upper = (lastMonthName || '').trim().toUpperCase();
+      const idx = MONTH_NAMES.indexOf(upper);
+      if (idx !== -1) return MONTH_NAMES[(idx + 1) % 12];
+      return 'NEUER MONAT';
+    }
+
+    function openRolloverModal() {
+      const select = document.getElementById('selectDeleteMonth');
+      select.innerHTML = '';
+      state.months.forEach((m, index) => {
+        const opt = document.createElement('option');
+        opt.value = m.id;
+        opt.textContent = `${m.name} ${index === 0 ? '(Aktueller / Ältester Monat)' : ''}`;
+        select.appendChild(opt);
+      });
+
+      const lastMonth = state.months[state.months.length - 1];
+      document.getElementById('inputNewMonthName').value = getNextMonthName(lastMonth ? lastMonth.name : '');
+      updateRolloverSpecialHint();
+      updateModalViewportHeight();
+      document.getElementById('rolloverModal').classList.add('open');
+    }
+
+    // Monatsschlüssel für einen neuen Monat mit diesem Namen (hinter dem letzten Monat)
+    function ymForNewMonth(name, months) {
+      const last = months[months.length - 1];
+      const mi = MONTH_NAMES.indexOf(String(name || '').trim().toUpperCase());
+      return last ? keyAfter(last.ym, mi) : (mi === -1 ? currentYm() : keyAfter(currentYm() - 1, mi));
+    }
+
+    // Vorab anzeigen, welche Sonderposten im neuen Monat fällig sind
+    function updateRolloverSpecialHint() {
+      const hint = document.getElementById('rolloverSpecialHint');
+      const k = ymForNewMonth(document.getElementById('inputNewMonthName').value, state.months);
+      const due = state.recurring.filter(r => isDueIn(r, k));
+      hint.style.display = due.length ? 'block' : 'none';
+      hint.innerHTML = due.length
+        ? `📅 <strong>Sonderposten im ${ymLabel(k)}:</strong><br>${due.map(r => `${escapeHtml(r.name)} ${signedAmount(r.type, r.amount)}`).join('<br>')}`
+        : '';
+    }
+
+    document.getElementById('inputNewMonthName').addEventListener('input', updateRolloverSpecialHint);
+
+    function confirmRollover() {
+      const calcs = getCalculatedMonths();
+      const deleteId = document.getElementById('selectDeleteMonth').value;
+      const newName = document.getElementById('inputNewMonthName').value.trim().toUpperCase() || 'NEUER MONAT';
+
+      if (state.months.length > 1 && state.months[0].id === deleteId) {
+        state.months[1].startBalance = calcs[0].rest;
+      }
+
+      state.months = state.months.filter(m => m.id !== deleteId);
+
+      const copiedItems = state.templates
+        .filter(t => t.enabled)
+        .map(t => ({
+          id: 'item_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+          type: t.type,
+          name: t.name,
+          amount: t.amount,
+          color: t.color || 'red'
+        }));
+
+      sortItemsDescending(copiedItems);
+
+      const newMonth = {
+        id: 'm_' + Date.now(),
+        name: newName,
+        ym: ymForNewMonth(newName, state.months),
+        startBalance: 0.00,
+        items: copiedItems
+      };
+
+      state.months.push(newMonth);
+      syncRecurring(state);
+      state.activeTab = state.months[0].id;
+
+      saveState();
+      closeModals();
+      render();
+    }
+
+    function closeModals() {
+      if (document.activeElement && typeof document.activeElement.blur === 'function') {
+        document.activeElement.blur();
+      }
+      document.querySelectorAll('.modal-backdrop').forEach(m => m.classList.remove('open'));
+    }
+
+    /* Backup Export / Import für Google Drive */
+    function exportData() {
+      const dataStr = JSON.stringify(state, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Finanzplaner-Backup-${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+
+      backupMeta.lastBackup = new Date().toISOString();
+      saveBackupMeta();
+      bannerTest = false;
+      renderBackupBanner();
+      if (state.activeTab === 'settings') render();
+    }
+
+    /* Backup-Erinnerung (eigener Speicher, damit Backup-Dateien unverändert bleiben) */
+    const BACKUP_META_KEY = 'finanzplaner_backup_meta';
+    let backupMeta = loadBackupMeta();
+    let bannerTest = false;
+
+    function loadBackupMeta() {
+      const meta = { reminderDay: 1, lastBackup: null, snooze: null };
+      try {
+        const raw = localStorage.getItem(BACKUP_META_KEY);
+        if (raw) Object.assign(meta, JSON.parse(raw));
+      } catch (e) {}
+      return meta;
+    }
+
+    function saveBackupMeta() {
+      try {
+        localStorage.setItem(BACKUP_META_KEY, JSON.stringify(backupMeta));
+      } catch (e) {}
+    }
+
+    /* Ansicht: eingeklappte Bereiche (nur auf diesem Gerät, nicht im Backup) */
+    const UI_KEY = 'finanzplaner_ui';
+    let uiState = loadUiState();
+
+    function loadUiState() {
+      const ui = { collapsed: {} };
+      try {
+        const raw = localStorage.getItem(UI_KEY);
+        if (raw) Object.assign(ui, JSON.parse(raw));
+      } catch (e) {}
+      return ui;
+    }
+
+    function saveUiState() {
+      try {
+        localStorage.setItem(UI_KEY, JSON.stringify(uiState));
+      } catch (e) {}
+    }
+
+    function dateStr(d) {
+      const x = new Date(d);
+      return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+    }
+
+    function dateDe(d) {
+      return new Date(d).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    }
+
+    function daysAgo(d) {
+      const start = new Date(dateStr(d) + 'T00:00:00');
+      const today = new Date(dateStr(Date.now()) + 'T00:00:00');
+      const days = Math.round((today - start) / 86400000);
+      if (days <= 0) return 'heute';
+      if (days === 1) return 'gestern';
+      return `vor ${days} Tagen`;
+    }
+
+    // Seit wann ein Backup fällig ist: jeden Monat ab dem gewählten Tag
+    function backupDueSince() {
+      const now = new Date();
+      const day = backupMeta.reminderDay;
+      const due = new Date(now.getFullYear(), now.getMonth(), day);
+      return due > now ? new Date(now.getFullYear(), now.getMonth() - 1, day) : due;
+    }
+
+    function isBackupDue() {
+      if (!backupMeta.reminderDay) return false;
+      return !backupMeta.lastBackup || new Date(backupMeta.lastBackup) < backupDueSince();
+    }
+
+    function nextReminderText() {
+      if (!backupMeta.reminderDay) return 'Erinnerung ist ausgeschaltet.';
+      if (isBackupDue()) return '🔔 Ein Backup ist <b>jetzt fällig</b>.';
+      const now = new Date();
+      let next = new Date(now.getFullYear(), now.getMonth(), backupMeta.reminderDay);
+      if (next <= now) next = new Date(now.getFullYear(), now.getMonth() + 1, backupMeta.reminderDay);
+      return `Nächste Erinnerung: <b>${dateDe(next)}</b>`;
+    }
+
+    function renderBackupBanner() {
+      const el = document.getElementById('backupBanner');
+      const show = bannerTest || (isBackupDue() && backupMeta.snooze !== dateStr(Date.now()));
+      if (!show) { el.innerHTML = ''; return; }
+      el.innerHTML = `<div class="backup-banner" role="status">
+          <div class="bb-text">
+            <b>💾 Zeit für ein Backup${bannerTest ? ' (Test)' : ''}</b>
+            <span>${backupMeta.lastBackup ? 'Letztes: ' + dateDe(backupMeta.lastBackup) : 'Noch kein Backup gespeichert'}</span>
+          </div>
+          <div class="bb-btns">
+            <button class="bb-now" onclick="exportData()">Sichern</button>
+            <button class="bb-later" onclick="snoozeBackupBanner()">Später</button>
+          </div>
+        </div>`;
+    }
+
+    // "Später": Banner für heute ausblenden, morgen kommt es wieder
+    function snoozeBackupBanner() {
+      if (bannerTest) {
+        bannerTest = false;
+      } else {
+        backupMeta.snooze = dateStr(Date.now());
+        saveBackupMeta();
+      }
+      renderBackupBanner();
+    }
+
+    function testBackupBanner() {
+      bannerTest = true;
+      renderBackupBanner();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // "Aus" (0) schaltet die Erinnerung ab, 1.–28. setzt den Tag
+    function setReminderDay(value) {
+      backupMeta.reminderDay = Number(value) || 0;
+      saveBackupMeta();
+      renderBackupBanner();
+      render();
+    }
+
+    function importData(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (imported && Array.isArray(imported.months) && Array.isArray(imported.templates)) {
+            state = normalizeData(imported);
+            saveState();
+            render();
+          }
+        } catch (err) {
+          alert('Ungültige Backup-Datei.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    render();
+    renderBackupBanner();
+  </script>
+</body>
+</html>
