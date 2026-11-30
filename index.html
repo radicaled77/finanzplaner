@@ -699,6 +699,56 @@
       text-align: center;
     }
 
+    /* Rückgängig-Leiste nach dem Löschen, schwebt über dem FAB */
+    .undo-toast {
+      position: fixed;
+      left: 50%;
+      bottom: 92px;
+      transform: translate(-50%, 20px);
+      width: calc(100% - 32px);
+      max-width: 468px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 10px 10px 14px;
+      background: var(--bg-elevated);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow);
+      z-index: 40;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .undo-toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+      pointer-events: auto;
+    }
+
+    .undo-text {
+      flex: 1;
+      min-width: 0;
+      font-size: 0.85rem;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .undo-btn {
+      flex-shrink: 0;
+      padding: 8px 12px;
+      border-radius: 11px;
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+
     /* Floating Action Button */
     .fab {
       position: fixed;
@@ -1031,6 +1081,11 @@
         <button class="btn-save" onclick="confirmRollover()">Monat wechseln</button>
       </div>
     </div>
+  </div>
+
+  <div class="undo-toast" id="undoToast" role="status">
+    <div class="undo-text" id="undoText"></div>
+    <button class="undo-btn" onclick="undoDelete()">↶ Rückgängig</button>
   </div>
 
   <input type="file" id="importFile" style="display:none" accept=".json" onchange="importData(event)">
@@ -1638,6 +1693,7 @@
     function toggleTemplate(id) {
       const tpl = state.templates.find(t => t.id === id);
       if (tpl) {
+        hideUndo();
         tpl.enabled = !tpl.enabled;
         saveState();
         render();
@@ -1730,6 +1786,7 @@
 
     // Gemeinsamer Teil: Felder füllen, Modal öffnen, Fokus setzen
     function openItemSheet(existing) {
+      hideUndo(); // Rückgängig nur direkt nach dem Löschen, nicht über neue Änderungen hinweg
       document.getElementById('inputName').value = existing ? existing.name : '';
       document.getElementById('inputAmount').value = existing
         ? existing.amount.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -1826,6 +1883,8 @@
     }
 
     function deleteRecurring(id) {
+      const r = state.recurring.find(x => x.id === id);
+      rememberForUndo(r ? r.name : 'Sonderposten');
       state.recurring = state.recurring.filter(r => r.id !== id);
       syncRecurring(state);
       saveState();
@@ -1872,8 +1931,40 @@
       render();
     }
 
+    /* Rückgängig: vor dem Löschen den ganzen Stand merken und kurz eine Leiste zeigen */
+    const UNDO_DURATION = 6000;
+    let undoSnapshot = null;
+    let undoTimer = null;
+
+    function rememberForUndo(name) {
+      undoSnapshot = JSON.stringify(state);
+      document.getElementById('undoText').textContent = `„${name}“ gelöscht`;
+      document.getElementById('undoToast').classList.add('show');
+      clearTimeout(undoTimer);
+      undoTimer = setTimeout(hideUndo, UNDO_DURATION);
+    }
+
+    function hideUndo() {
+      undoSnapshot = null;
+      document.getElementById('undoToast').classList.remove('show');
+    }
+
+    function undoDelete() {
+      if (!undoSnapshot) return;
+      state = JSON.parse(undoSnapshot);
+      clearTimeout(undoTimer);
+      hideUndo();
+      saveState();
+      render();
+    }
+
     function deleteItem(id) {
       const isSettings = state.activeTab === 'settings';
+      const list = isSettings
+        ? state.templates
+        : (state.months.find(m => m.id === state.activeTab)?.items || []);
+      const target = list.find(x => x.id === id);
+      rememberForUndo(target ? target.name : 'Eintrag');
       if (isSettings) {
         state.templates = state.templates.filter(t => t.id !== id);
       } else {
@@ -1895,6 +1986,7 @@
     function openStartBalanceModal() {
       const firstMonth = state.months[0];
       if (!firstMonth || state.activeTab !== firstMonth.id) return;
+      hideUndo();
 
       document.getElementById('labelStartBalance').textContent = `Aktueller Kontostand in ${firstMonth.name} (= + ... €)`;
       document.getElementById('inputStartBalance').value = (firstMonth.startBalance || 0).toLocaleString('de-DE', {
@@ -1928,6 +2020,7 @@
     }
 
     function openRolloverModal() {
+      hideUndo();
       const select = document.getElementById('selectDeleteMonth');
       select.innerHTML = '';
       state.months.forEach((m, index) => {
@@ -2157,6 +2250,7 @@
         try {
           const imported = JSON.parse(e.target.result);
           if (imported && Array.isArray(imported.months) && Array.isArray(imported.templates)) {
+            hideUndo();
             state = normalizeData(imported);
             saveState();
             render();
